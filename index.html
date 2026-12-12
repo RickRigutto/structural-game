@@ -6,57 +6,90 @@
 <title>The Structural Game</title>
 <script src='https://api.mapbox.com/mapbox-gl-js/v3.2.0/mapbox-gl.js'></script>
 <link href='https://api.mapbox.com/mapbox-gl-js/v3.2.0/mapbox-gl.css' rel='stylesheet'/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{width:100vw;height:100vh;overflow:hidden;background:#0a0806;font-family:Georgia,serif}
+body{width:100vw;height:100vh;overflow:hidden;background:#1a120b;font-family:'EB Garamond',Georgia,serif}
 #map{width:100%;height:100%}
 .mapboxgl-canvas{cursor:default!important}
-#title-gradient{position:fixed;bottom:0;left:0;right:0;height:180px;background:linear-gradient(to top,rgba(10,8,6,0.92) 0%,rgba(10,8,6,0.7) 40%,transparent 100%);z-index:50;pointer-events:none}
-#menu-trigger{position:fixed;top:32px;left:50%;transform:translateX(-50%);z-index:200;cursor:pointer;padding:10px}
-#menu-trigger .trigger-line{width:28px;height:1px;background:rgba(200,146,30,0.5);margin:5px auto;transition:all 0.3s}
-#menu-trigger:hover .trigger-line{background:rgba(200,146,30,0.9)}
-#nav{position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:200;display:none;flex-direction:column;align-items:center;gap:4px;background:rgba(10,8,6,0.94);border:1px solid rgba(200,146,30,0.25);padding:20px 40px}
+
+/* Shared Folio paper */
+.folio-paper{
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.42  0 0 0 0 0.28  0 0 0 0 0.12  0 0 0 0.10 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='0.008' numOctaves='2' seed='7'/><feColorMatrix values='0 0 0 0 0.55  0 0 0 0 0.38  0 0 0 0 0.15  0 0 0 0.22 -0.04'/></filter><rect width='100%' height='100%' filter='url(%23m)'/></svg>"),
+    radial-gradient(ellipse at 50% 40%,#f1e6cb 0%,#e9dbb9 60%,#dcc89e 100%);
+  border:1px solid rgba(96,62,18,0.55);
+  box-shadow:inset 0 0 50px rgba(120,78,24,0.26),0 14px 60px rgba(0,0,0,0.6)}
+.folio-paper::before{content:'';position:absolute;inset:7px;border:1px solid rgba(122,82,22,0.35);pointer-events:none}
+
+#title-gradient{position:fixed;bottom:0;left:0;right:0;height:180px;background:linear-gradient(to top,rgba(26,18,11,0.94) 0%,rgba(26,18,11,0.72) 40%,transparent 100%);z-index:50;pointer-events:none}
+
+/* Menu trigger stays gold so it reads on the night map */
+#menu-trigger{position:fixed;top:28px;right:34px;z-index:200;cursor:pointer;padding:8px 4px;display:flex;align-items:center;gap:12px}
+#menu-trigger .label{font-family:'EB Garamond',Georgia,serif;font-variant:small-caps;text-transform:lowercase;font-size:16px;letter-spacing:3px;color:rgba(232,196,120,0.85);transition:color 0.3s}
+#menu-trigger .lines{display:flex;flex-direction:column;gap:5px}
+#menu-trigger .trigger-line{width:22px;height:1px;background:rgba(214,166,72,0.7);transition:all 0.3s}
+#menu-trigger:hover .label{color:rgba(240,206,130,1)}
+#menu-trigger:hover .trigger-line{background:rgba(232,186,96,1)}
+
+/* Menu: a small Folio leaf */
+#nav{position:fixed;top:72px;right:28px;z-index:200;display:none;flex-direction:column;align-items:center;gap:2px;padding:24px 46px 22px}
 #nav.open{display:flex}
-#nav a{font-family:'Courier New',monospace;font-size:10px;letter-spacing:4px;text-transform:uppercase;color:rgba(200,146,30,0.75);text-decoration:none;padding:8px 0;transition:color 0.2s;white-space:nowrap;cursor:pointer}
-#nav a:hover{color:rgba(200,146,30,1)}
-#nav a.coming-soon{color:rgba(200,146,30,0.3);cursor:default;pointer-events:none}
-#nav .nav-divider{width:40px;height:1px;background:rgba(200,146,30,0.15);margin:4px 0}
-#title{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);text-align:center;z-index:100;pointer-events:none;width:92%;max-width:760px}
-#title h1{font-family:Georgia,serif;font-size:20px;color:rgba(240,230,204,0.9);letter-spacing:7px;text-transform:uppercase;font-weight:normal}
-#title p{font-family:'Courier New',monospace;font-size:9px;color:rgba(240,230,204,0.6);letter-spacing:2px;margin-top:10px;text-transform:uppercase;white-space:nowrap}
-#hover-card{position:fixed;bottom:180px;left:50%;transform:translateX(-50%);z-index:150;background:rgba(10,8,6,0.96);border:1px solid rgba(200,146,30,0.35);padding:22px 28px;max-width:440px;display:none;pointer-events:none}
-#hover-card .card-eyebrow{font-family:'Courier New',monospace;font-size:9px;letter-spacing:3px;color:rgba(200,146,30,0.75);text-transform:uppercase;margin-bottom:10px}
-#hover-card .card-title{font-family:Georgia,serif;font-size:16px;color:rgba(240,230,204,1);margin-bottom:12px;line-height:1.4}
-#hover-card .card-body{font-family:Georgia,serif;font-size:12px;color:rgba(240,230,204,0.82);line-height:1.7;font-style:italic}
+#nav .nav-orn{font-size:14px;color:#8b2e1a;margin-bottom:6px}
+#nav a{position:relative;font-family:'EB Garamond',Georgia,serif;font-variant:small-caps;text-transform:lowercase;font-size:17px;letter-spacing:3px;color:#2a1d10;text-decoration:none;padding:7px 0;transition:color 0.2s;white-space:nowrap;cursor:pointer}
+#nav a:hover{color:#8b2e1a}
+#nav a.coming-soon{color:rgba(42,29,16,0.4);cursor:default;pointer-events:none}
+#nav a .soon{font-style:italic;font-variant:normal;text-transform:none;letter-spacing:0;font-size:14px;color:#8b2e1a;opacity:0.7;margin-left:6px}
+#nav .nav-divider{width:36px;height:1px;background:rgba(122,82,22,0.3);margin:3px 0}
+
+/* Title over the night map, set in the Folio faces */
+#title{position:fixed;bottom:38px;left:50%;transform:translateX(-50%);text-align:center;z-index:100;pointer-events:none;width:92%;max-width:760px}
+#title h1{font-family:'IM Fell English',Georgia,serif;font-size:30px;color:rgba(242,232,206,0.95);letter-spacing:6px;text-transform:uppercase;font-weight:normal}
+#title p{font-family:'EB Garamond',Georgia,serif;font-variant:small-caps;text-transform:lowercase;font-size:15px;color:rgba(242,232,206,0.7);letter-spacing:2.5px;margin-top:8px;white-space:nowrap}
+
+/* Bretton Woods card in Folio */
+#hover-card{position:fixed;bottom:170px;left:50%;transform:translateX(-50%);z-index:150;padding:26px 32px 22px;max-width:460px;width:calc(100vw - 32px);display:none;pointer-events:none;text-align:center}
+#hover-card .card-eyebrow{font-family:'EB Garamond',Georgia,serif;font-variant:small-caps;text-transform:lowercase;font-size:14px;letter-spacing:2.5px;color:#8b2e1a;margin-bottom:6px}
+#hover-card .card-title{font-family:'IM Fell English',Georgia,serif;font-size:25px;line-height:1.2;color:#2a1d10}
+#hover-card .card-title::after{content:'❦';display:block;font-family:'EB Garamond',Georgia,serif;font-size:15px;color:#8b2e1a;margin:8px 0 10px}
+#hover-card .card-body{font-family:'EB Garamond',Georgia,serif;font-size:16px;line-height:1.55;color:#33261a;text-align:left;font-variant-numeric:oldstyle-nums}
+#hover-card .card-close{font-family:'IM Fell English',Georgia,serif;font-style:italic;font-size:17px;color:#6b2414;margin-top:12px}
+
 @keyframes pulse{0%,100%{opacity:0.3;transform:scale(1)}50%{opacity:0.7;transform:scale(1.4)}}
 #bw-marker{width:14px;height:14px;border-radius:50%;background:#c8921e;box-shadow:0 0 20px rgba(200,146,30,0.8),0 0 40px rgba(200,146,30,0.4);cursor:pointer;position:relative}
 #bw-marker::before{content:'';position:absolute;top:-6px;left:-6px;width:26px;height:26px;border-radius:50%;background:rgba(200,146,30,0.3);animation:pulse 2s ease-in-out infinite}
-@media(max-width:600px){#title h1{font-size:15px;letter-spacing:4px}#title p{font-size:7px;letter-spacing:1.5px;white-space:normal}}
+@media(max-width:600px){#title h1{font-size:20px;letter-spacing:3px}#title p{font-size:12px;letter-spacing:1.5px;white-space:normal}#hover-card{bottom:150px}}
 </style>
 </head>
 <body>
 <div id="map"></div>
 <div id="title-gradient"></div>
 <div id="menu-trigger" onclick="toggleMenu()">
-<div class="trigger-line"></div>
-<div class="trigger-line"></div>
-<div class="trigger-line"></div>
+<span class="label">Contents</span>
+<span class="lines"><span class="trigger-line"></span><span class="trigger-line"></span><span class="trigger-line"></span></span>
 </div>
-<div id="nav">
-<a href="https://RickRigutto.github.io/Atlas">The Atlas</a>
+<div id="nav" class="folio-paper">
+<div class="nav-orn">❦</div>
+<a href="https://RickRigutto.github.io/Atlas">The Booklet</a>
 <div class="nav-divider"></div>
-<a href="#" class="coming-soon">The Structural Map — Coming</a>
+<a href="#" class="coming-soon">Atlas Maps<span class="soon">coming</span></a>
 <div class="nav-divider"></div>
-<a href="#" class="coming-soon">The Arc — Coming</a>
+<a href="#" class="coming-soon">Arc Maps<span class="soon">coming</span></a>
+<div class="nav-divider"></div>
+<a href="#" class="coming-soon">About<span class="soon">coming</span></a>
 </div>
 <div id="title">
 <h1>The Structural Game</h1>
-<p>A mapped history of resource control, financial architecture & shifting hierarchy</p>
+<p>A mapped history of resource control, financial architecture &amp; shifting hierarchy</p>
 </div>
-<div id="hover-card">
+<div id="hover-card" class="folio-paper">
 <div class="card-eyebrow">Bretton Woods · 1944</div>
 <div class="card-title">The Architecture Is Locked In</div>
-<div class="card-body">44 nations meet in New Hampshire as the war is still being fought. Keynes proposes a neutral international currency. The United States insists on the dollar. The US holds two-thirds of the world's gold and is the only industrial economy not destroyed. The dollar wins. Reconstruction capital flows from New York to Western Europe and occupied Japan. The creditor position becomes the imperial position.</div>
+<div class="card-body">44 nations meet in New Hampshire as the war is still being fought. Keynes proposes a neutral international currency. The United States insists on the dollar. The US holds two-thirds of the world's gold and is the only industrial economy not destroyed. The dollar wins. Reconstruction capital flows from New York to Western Europe and occupied Japan.</div>
+<div class="card-close">The creditor position becomes the imperial position.</div>
 </div>
 <script>
 mapboxgl.accessToken='pk.eyJ1IjoicmlndTY2IiwiYSI6ImNtbW1yNHozcjJkam4yb29wcWJvejFjMGsifQ.OEi5hUJ8GlLN8WqPaOyjMg';
@@ -72,20 +105,40 @@ const map=new mapboxgl.Map({
   projection:'globe'
 });
 map.on('load',()=>{
+  // Lift the globe so the title sits in clear dark space below it
+  map.jumpTo({center:[-71.5,44.3],zoom:2,padding:{top:0,bottom:Math.round(window.innerHeight*0.22),left:0,right:0}});
   // Override: the Studio style ships with water hidden; force it on here.
   map.setLayoutProperty('water','visibility','visible');
   map.setPaintProperty('water','fill-color','#152a35');
+  // Warm umber night in place of hard black
+  map.setFog({'color':'rgba(58,40,24,0.35)','high-color':'#24180e','horizon-blend':0.06,'space-color':'#1a120b','star-intensity':0});
+  // Label legibility override: dark halo on every label; brighter cream on settlement labels.
+  map.getStyle().layers.forEach(l=>{
+    if(l.type!=='symbol')return;
+    try{
+      map.setPaintProperty(l.id,'text-halo-color','rgba(14,10,6,0.88)');
+      map.setPaintProperty(l.id,'text-halo-width',1.4);
+      map.setPaintProperty(l.id,'text-halo-blur',0.6);
+      if(/country/i.test(l.id)){
+        map.setPaintProperty(l.id,'text-color','rgba(232,218,186,0.72)');
+        map.setPaintProperty(l.id,'text-halo-color','rgba(14,10,6,0.45)');
+        map.setPaintProperty(l.id,'text-halo-width',0.8);
+        map.setPaintProperty(l.id,'text-halo-blur',1);
+      }else if(/settlement|place|city|town|capital/i.test(l.id)){
+        map.setPaintProperty(l.id,'text-color','rgba(242,232,206,0.95)');
+      }
+    }catch(e){}
+  });
   const el=document.createElement('div');
   el.id='bw-marker';
-  const marker=new mapboxgl.Marker(el).setLngLat([-71.5,44.3]).addTo(map);
+  new mapboxgl.Marker(el).setLngLat([-71.5,44.3]).addTo(map);
   const card=document.getElementById('hover-card');
   el.addEventListener('mouseenter',()=>{card.style.display='block'});
   el.addEventListener('mouseleave',()=>{card.style.display='none'});
   el.addEventListener('touchstart',(e)=>{e.preventDefault();card.style.display=card.style.display==='block'?'none':'block'});
 });
 function toggleMenu(){
-  const nav=document.getElementById('nav');
-  nav.classList.toggle('open');
+  document.getElementById('nav').classList.toggle('open');
 }
 </script>
 </body>
